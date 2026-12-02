@@ -12,8 +12,8 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  Store,
   Sparkles,
+  Home,
 } from 'lucide-react'
 import {
   CATEGORIES,
@@ -24,13 +24,7 @@ import {
 import { ProductVisual } from './ProductVisual'
 import { StatusBadge } from './StatusBadge'
 
-export function CustomerShop({
-  products,
-  orders,
-  settings,
-  onOrderCreated,
-  onGoAdmin,
-}) {
+export function CustomerShop({ products, orders, settings, onOrderCreated }) {
   const [selectedCategory, setSelectedCategory] = useState('အားလုံး')
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState({})
@@ -49,7 +43,6 @@ export function CustomerShop({
     setCheckoutOpen(true)
   }
 
-  // Checkout form state
   const [form, setForm] = useState({
     customer_name: '',
     customer_phone: '',
@@ -125,13 +118,11 @@ export function CustomerShop({
     setCheckoutError('')
     if (!cartItems.length || submitting) return
 
-    // Guard 1: Shop must be open
     if (!settings.is_open) {
       setCheckoutError('လောလောဆယ် ဆိုင်ခဏပိတ်ထားပါတယ်။')
       return
     }
 
-    // Guard 2: Re-check stock for all items in cart
     const outOfStockItems = cartItems.filter((item) => !item.in_stock)
     if (outOfStockItems.length > 0) {
       setCheckoutError(
@@ -140,7 +131,6 @@ export function CustomerShop({
       return
     }
 
-    // Guard 3: Validate customer fields & phone digits
     const cleanPhone = form.customer_phone.replace(/[\s-]/g, '')
     if (!form.customer_name.trim() || !form.location.trim()) {
       setCheckoutError('နာမည်နှင့် ပို့ရမည့်နေရာကို ပြည့်စုံစွာ ဖြည့်ပေးပါ။')
@@ -151,7 +141,6 @@ export function CustomerShop({
       return
     }
 
-    // Guard 4: Prevent accidental double-submission within 10 seconds
     const now = Date.now()
     if (now - lastOrderAt < 10000) {
       setCheckoutError('အော်ဒါတင်ပြီးစဖြစ်ပါသည်။ ခဏစောင့်ပြီးမှ ထပ်တင်ပါ။')
@@ -188,63 +177,54 @@ export function CustomerShop({
   }
 
   return (
-    <div className="min-h-screen pb-28">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-[#FFFBF5]/90 backdrop-blur-md border-b border-amber-200/60">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-sm shrink-0 text-xl">
+    <div className="min-h-screen bg-[#0A0D0B] text-zinc-100 pb-36">
+      {/* Top Header (Clean, No Admin Button exposed to customers) */}
+      <header className="sticky top-0 z-30 bg-[#0A0D0B]/90 backdrop-blur-xl border-b border-white/10">
+        <div className="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-lime-300 to-lime-500 flex items-center justify-center text-black shadow-[0_0_20px_rgba(163,230,53,0.3)] shrink-0 text-xl">
               🌼
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-extrabold text-base sm:text-lg text-[#292018] truncate">
+                <h1 className="font-extrabold text-base sm:text-lg text-white truncate">
                   {settings.shop_name}
                 </h1>
                 <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 border ${
                     settings.is_open
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-rose-100 text-rose-700'
+                      ? 'bg-lime-400/15 text-lime-300 border-lime-400/35'
+                      : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
                   }`}
                 >
-                  {settings.is_open ? 'ဖွင့်နေပြီ' : 'ပိတ်ထားသည်'}
+                  {settings.is_open ? '● ဖွင့်နေပြီ' : '● ပိတ်ထားသည်'}
                 </span>
               </div>
-              <p className="text-xs text-stone-500 truncate">
+              <p className="text-xs text-zinc-400 truncate">
                 {settings.tagline}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setMyOrdersOpen(true)}
-              className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 text-xs font-semibold transition cursor-pointer"
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span className="hidden sm:inline">ကျွန်ုပ်၏ Order</span>
-              {myOrders.length > 0 && (
-                <span className="w-4 h-4 rounded-full bg-amber-600 text-white text-[10px] flex items-center justify-center font-bold">
-                  {myOrders.length}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={onGoAdmin}
-              title="Seller Admin Panel"
-              className="p-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-500 hover:text-stone-800 transition cursor-pointer"
-            >
-              <Store className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={() => setMyOrdersOpen(true)}
+            className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#161D18] hover:bg-[#1E2821] border border-lime-400/25 text-lime-300 text-xs font-bold transition cursor-pointer shrink-0"
+          >
+            <ClipboardList className="w-4 h-4" />
+            <span className="hidden sm:inline">Order များ</span>
+            {myOrders.length > 0 && (
+              <span className="w-4 h-4 rounded-full bg-lime-400 text-black text-[10px] flex items-center justify-center font-extrabold">
+                {myOrders.length}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pt-4">
         {/* Closed Shop Banner */}
         {!settings.is_open && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium flex items-center gap-2">
+          <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs sm:text-sm font-medium flex items-center gap-2">
             <span>🌙</span>
             <span>
               လောလောဆယ် ဆိုင်ခဏပိတ်ထားပါတယ်ခင်ဗျာ။ ပြန်ဖွင့်ချိန်မှာ
@@ -253,14 +233,14 @@ export function CustomerShop({
           </div>
         )}
 
-        {/* Live Order Status Banner (updates real-time when seller accepts/completes!) */}
+        {/* Live Active Order Banner */}
         {latestActiveOrder && (
           <button
             onClick={() => setMyOrdersOpen(true)}
-            className="w-full text-left mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/90 shadow-xs hover:shadow-sm transition cursor-pointer"
+            className="w-full text-left mb-4 p-3.5 rounded-2xl bg-[#141D16] border border-lime-400/40 shadow-[0_0_24px_rgba(163,230,53,0.08)] hover:border-lime-400/70 transition cursor-pointer"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-extrabold text-[#292018]">
+              <div className="text-xs font-bold text-lime-200">
                 {latestActiveOrder.status === 'pending' &&
                   `⏳ အော်ဒါ (${latestActiveOrder.order_code}) ပို့ထားပြီးပါပြီ — ဆိုင်လက်ခံရန် စောင့်နေသည်`}
                 {latestActiveOrder.status === 'preparing' &&
@@ -286,10 +266,10 @@ export function CustomerShop({
                 return (
                   <div
                     key={step.key}
-                    className={`text-[10px] font-bold text-center py-1 rounded-lg ${
+                    className={`text-[10px] font-extrabold text-center py-1 rounded-lg ${
                       reached
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-white/80 text-stone-400 border border-stone-200'
+                        ? 'bg-lime-400 text-black'
+                        : 'bg-white/5 text-zinc-500 border border-white/10'
                     }`}
                   >
                     {step.label}
@@ -301,18 +281,18 @@ export function CustomerShop({
         )}
 
         {/* Search Input */}
-        <div className="relative mb-4">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="relative mb-3.5">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="စားချင်တဲ့ မုန့်နာမည် ရှာကြည့်မယ်..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-amber-200/80 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none text-sm shadow-xs"
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[#131815] border border-white/10 focus:border-lime-400/60 focus:ring-2 focus:ring-lime-400/20 outline-none text-sm text-white placeholder:text-zinc-500"
           />
         </div>
 
-        {/* Category Filter Pills */}
+        {/* Category Filter Pills (Lime Active Style) */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2">
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat
@@ -320,24 +300,39 @@ export function CustomerShop({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1 ${
                   active
-                    ? 'bg-amber-600 text-white shadow-sm'
-                    : 'bg-white text-stone-600 border border-amber-200/70 hover:bg-amber-50'
+                    ? 'bg-lime-400 text-black shadow-[0_0_16px_rgba(163,230,53,0.3)]'
+                    : 'bg-[#131815] text-zinc-300 border border-white/10 hover:border-lime-400/35'
                 }`}
               >
-                {cat}
+                {active && <span>✓</span>}
+                <span>{cat}</span>
               </button>
             )
           })}
         </div>
 
+        {/* Menu Header Banner Card (inspired by reference) */}
+        <div className="mb-4 px-4 py-3 rounded-2xl bg-[#111713] border border-lime-400/25 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs sm:text-sm font-extrabold text-lime-300">
+              {selectedCategory === 'အားလုံး'
+                ? `ရရှိနိုင်သော မုန့်မျိုးစုံ (${filteredProducts.length} မျိုး)`
+                : `${selectedCategory} (${filteredProducts.length} မျိုး)`}
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-0.5">
+              ကြိုက်နှစ်သက်ရာ မုန့်ကို ရွေးချယ်ပြီး အလွယ်တကူ Order တင်နိုင်ပါသည်
+            </div>
+          </div>
+        </div>
+
         {/* Product Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-amber-100">
+          <div className="text-center py-16 bg-[#131815] rounded-3xl border border-white/10">
             <div className="text-4xl mb-2">🍪</div>
-            <p className="text-stone-500 text-sm">
-              ရှာဖွေနေသော မုန့်မတွေ့သေးပါ။
+            <p className="text-zinc-400 text-sm">
+              မုန့်စာရင်း မရှိသေးပါ (သို့) ရှာမတွေ့ပါ။
             </p>
           </div>
         ) : (
@@ -348,34 +343,38 @@ export function CustomerShop({
               return (
                 <div
                   key={product.id}
-                  className={`bg-white rounded-3xl overflow-hidden border border-amber-100/90 shadow-xs flex flex-col justify-between transition ${
-                    !product.in_stock ? 'opacity-65' : 'hover:shadow-md'
-                  }`}
+                  className={`group bg-[#131815] rounded-3xl overflow-hidden border transition flex flex-col justify-between ${
+                    qty > 0
+                      ? 'border-lime-400/60 shadow-[0_0_20px_rgba(163,230,53,0.12)]'
+                      : 'border-white/10 hover:border-lime-400/35'
+                  } ${!product.in_stock ? 'opacity-55' : ''}`}
                 >
                   <div>
-                    <div className="relative">
+                    <div className="relative overflow-hidden">
                       <ProductVisual
                         imageUrl={product.image_url}
                         name={product.name}
-                        className="h-32 sm:h-36 w-full"
+                        className="h-36 sm:h-40 w-full group-hover:scale-105 transition duration-300"
                       />
+                      <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#131815] via-[#131815]/60 to-transparent" />
+                      <span className="absolute top-2.5 left-2.5 text-[10px] font-bold text-lime-200 bg-black/70 backdrop-blur-md border border-lime-400/25 px-2 py-0.5 rounded-full">
+                        {product.category}
+                      </span>
                       {!product.in_stock && (
-                        <div className="absolute inset-0 bg-stone-900/45 flex items-center justify-center">
-                          <span className="px-2.5 py-1 rounded-full bg-white text-stone-900 text-xs font-bold">
+                        <div className="absolute inset-0 bg-black/65 flex items-center justify-center">
+                          <span className="px-3 py-1 rounded-full bg-zinc-900 border border-white/15 text-zinc-200 text-xs font-bold">
                             ကုန်သွားပါပြီ
                           </span>
                         </div>
                       )}
                     </div>
-                    <div className="p-3">
-                      <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-                        {product.category}
-                      </span>
-                      <h3 className="font-bold text-sm text-[#292018] mt-1.5 leading-snug line-clamp-2">
+
+                    <div className="px-3 pt-1 pb-2">
+                      <h3 className="font-bold text-sm text-white leading-snug line-clamp-2">
                         {product.name}
                       </h3>
                       {product.description && (
-                        <p className="text-[11px] text-stone-500 mt-1 line-clamp-2 leading-relaxed">
+                        <p className="text-[11px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">
                           {product.description}
                         </p>
                       )}
@@ -383,7 +382,7 @@ export function CustomerShop({
                   </div>
 
                   <div className="px-3 pb-3 pt-1 flex items-center justify-between gap-2">
-                    <span className="font-extrabold text-sm text-amber-700">
+                    <span className="font-extrabold text-sm text-lime-400">
                       {formatMMK(product.price)}
                     </span>
 
@@ -391,25 +390,25 @@ export function CustomerShop({
                       <button
                         disabled={unavailable}
                         onClick={() => addToCart(product.id)}
-                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:bg-stone-200 disabled:text-stone-400 text-white text-xs font-bold flex items-center gap-1 transition cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-lime-400 hover:bg-lime-300 disabled:bg-zinc-800 disabled:text-zinc-500 text-black text-xs font-extrabold flex items-center gap-1 transition cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>ထည့်မယ်</span>
                       </button>
                     ) : (
-                      <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl p-0.5">
+                      <div className="flex items-center gap-1.5 bg-[#0A0D0B] border border-lime-400/40 rounded-xl p-0.5">
                         <button
                           onClick={() => removeFromCart(product.id)}
-                          className="w-6 h-6 rounded-lg bg-white text-amber-800 flex items-center justify-center shadow-xs cursor-pointer"
+                          className="w-6 h-6 rounded-lg bg-zinc-800 text-white flex items-center justify-center cursor-pointer"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-xs font-bold w-4 text-center">
+                        <span className="text-xs font-extrabold text-lime-300 w-4 text-center">
                           {qty}
                         </span>
                         <button
                           onClick={() => addToCart(product.id)}
-                          className="w-6 h-6 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-xs cursor-pointer"
+                          className="w-6 h-6 rounded-lg bg-lime-400 text-black flex items-center justify-center cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -423,26 +422,28 @@ export function CustomerShop({
         )}
       </main>
 
-      {/* Sticky Bottom Cart Bar */}
+      {/* Floating Cart Bar above Bottom Nav */}
       {totalCount > 0 && (
-        <div className="fixed bottom-4 left-0 right-0 z-30 px-4">
+        <div className="fixed bottom-20 left-0 right-0 z-30 px-4">
           <div className="max-w-3xl mx-auto">
             <button
               onClick={openCheckout}
-              className="w-full py-3.5 px-5 rounded-2xl bg-[#292018] hover:bg-[#3b2e23] text-white shadow-xl flex items-center justify-between transition cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-2xl bg-lime-400 hover:bg-lime-300 text-black shadow-[0_8px_30px_rgba(163,230,53,0.35)] flex items-center justify-between transition cursor-pointer"
             >
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-amber-500 text-[#292018] font-extrabold text-sm flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-black text-lime-400 font-extrabold text-sm flex items-center justify-center">
                   {totalCount}
                 </div>
                 <div className="text-left">
-                  <div className="text-xs text-stone-300">ဈေးခြင်းကြည့်ပြီး မှာမယ်</div>
+                  <div className="text-[11px] font-bold text-black/70">
+                    ဈေးခြင်းကြည့်ပြီး မှာမယ်
+                  </div>
                   <div className="font-extrabold text-sm">
                     {formatMMK(totalPrice)}
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 font-bold text-sm text-amber-400">
+              <div className="flex items-center gap-1.5 font-extrabold text-sm">
                 <ShoppingBag className="w-4 h-4" />
                 <span>Order တင်မယ် →</span>
               </div>
@@ -451,15 +452,69 @@ export function CustomerShop({
         </div>
       )}
 
+      {/* Sleek Bottom Navigation Bar (inspired by reference app) */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 bg-[#0D110E]/95 backdrop-blur-xl border-t border-white/10">
+        <div className="max-w-3xl mx-auto px-4 py-2 grid grid-cols-3 gap-2">
+          <button
+            onClick={() => {
+              setCheckoutOpen(false)
+              setMyOrdersOpen(false)
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
+            className={`py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition cursor-pointer ${
+              !checkoutOpen && !myOrdersOpen
+                ? 'bg-lime-400 text-black shadow-[0_0_16px_rgba(163,230,53,0.3)]'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>မုန့်ဆိုင်</span>
+          </button>
+
+          <button
+            onClick={() => {
+              if (totalCount > 0) openCheckout()
+            }}
+            className={`relative py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition cursor-pointer ${
+              checkoutOpen
+                ? 'bg-lime-400 text-black'
+                : totalCount > 0
+                  ? 'text-lime-300 bg-lime-400/10'
+                  : 'text-zinc-500'
+            }`}
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>ဈေးခြင်း {totalCount > 0 ? `(${totalCount})` : ''}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setCheckoutOpen(false)
+              setMyOrdersOpen(true)
+            }}
+            className={`py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition cursor-pointer ${
+              myOrdersOpen
+                ? 'bg-lime-400 text-black'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <ClipboardList className="w-4 h-4" />
+            <span>ကျွန်ုပ်၏ Order</span>
+          </button>
+        </div>
+      </nav>
+
       {/* Checkout Modal */}
       {checkoutOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-[#FFFBF5] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 bg-[#FFFBF5] px-5 py-4 border-b border-amber-200/70 flex items-center justify-between">
-              <h2 className="font-extrabold text-lg">အော်ဒါတင်ရန် (Checkout)</h2>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-[#121714] text-zinc-100 border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 bg-[#121714] px-5 py-4 border-b border-white/10 flex items-center justify-between">
+              <h2 className="font-extrabold text-lg text-white">
+                အော်ဒါတင်ရန် (Checkout)
+              </h2>
               <button
                 onClick={() => setCheckoutOpen(false)}
-                className="p-1.5 rounded-full hover:bg-stone-200/60 cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -467,16 +522,16 @@ export function CustomerShop({
 
             <form onSubmit={handleSubmitOrder} className="p-5 space-y-4">
               {checkoutError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-semibold">
                   ⚠️ {checkoutError}
                 </div>
               )}
 
-              {/* Cart Summary with inline +/- controls to avoid accidental extra qty */}
-              <div className="bg-white rounded-2xl p-3.5 border border-amber-100 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px] font-bold text-stone-500">
+              {/* Cart Summary */}
+              <div className="bg-[#0A0D0B] rounded-2xl p-3.5 border border-white/10 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-bold text-zinc-400">
                   <span>ရွေးထားသော မုန့်များ (အရေအတွက် ပြန်စစ်ပါ)</span>
-                  <span>စုစုပေါင်း {totalCount} ခု</span>
+                  <span className="text-lime-400">စုစုပေါင်း {totalCount} ခု</span>
                 </div>
                 {cartItems.map((item) => (
                   <div
@@ -484,15 +539,15 @@ export function CustomerShop({
                     className="flex items-center justify-between gap-2 text-sm"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">
+                      <div className="truncate font-semibold text-white">
                         {item.name}
                         {!item.in_stock && (
-                          <span className="ml-1.5 text-[10px] text-rose-600 font-bold">
+                          <span className="ml-1.5 text-[10px] text-rose-400 font-bold">
                             (ကုန်ပြီ)
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-stone-400">
+                      <div className="text-[11px] text-zinc-500">
                         {formatMMK(item.price)} × {item.qty}
                       </div>
                     </div>
@@ -500,37 +555,37 @@ export function CustomerShop({
                       <button
                         type="button"
                         onClick={() => removeFromCart(item.id)}
-                        className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center cursor-pointer"
+                        className="w-6 h-6 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white flex items-center justify-center cursor-pointer"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="text-xs font-bold w-5 text-center">
+                      <span className="text-xs font-extrabold text-lime-300 w-5 text-center">
                         {item.qty}
                       </span>
                       <button
                         type="button"
                         disabled={!item.in_stock}
                         onClick={() => addToCart(item.id)}
-                        className="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 flex items-center justify-center cursor-pointer"
+                        className="w-6 h-6 rounded-lg bg-lime-400 hover:bg-lime-300 disabled:opacity-40 text-black flex items-center justify-center cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
-                      <span className="font-semibold text-stone-700 w-20 text-right">
+                      <span className="font-bold text-zinc-200 w-20 text-right">
                         {formatMMK(item.price * item.qty)}
                       </span>
                     </div>
                   </div>
                 ))}
-                <div className="border-t border-amber-100 pt-2 mt-2 flex items-center justify-between font-extrabold text-base">
+                <div className="border-t border-white/10 pt-2 mt-2 flex items-center justify-between font-extrabold text-base">
                   <span>စုစုပေါင်း</span>
-                  <span className="text-amber-700">{formatMMK(totalPrice)}</span>
+                  <span className="text-lime-400">{formatMMK(totalPrice)}</span>
                 </div>
               </div>
 
               {/* Customer Info */}
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-bold text-stone-600 mb-1 flex items-center gap-1">
+                  <label className="text-xs font-bold text-zinc-400 mb-1 flex items-center gap-1">
                     <User className="w-3.5 h-3.5" /> နာမည် *
                   </label>
                   <input
@@ -541,12 +596,12 @@ export function CustomerShop({
                       setForm({ ...form, customer_name: e.target.value })
                     }
                     placeholder="ဥပမာ - မောင်မောင် / မမြ"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-amber-500 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0D0B] border border-white/15 focus:border-lime-400 outline-none text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 mb-1 flex items-center gap-1">
+                  <label className="text-xs font-bold text-zinc-400 mb-1 flex items-center gap-1">
                     <Phone className="w-3.5 h-3.5" /> ဖုန်းနံပါတ် *
                   </label>
                   <input
@@ -557,12 +612,12 @@ export function CustomerShop({
                       setForm({ ...form, customer_phone: e.target.value })
                     }
                     placeholder="09-xxxxxxxxx"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-amber-500 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0D0B] border border-white/15 focus:border-lime-400 outline-none text-sm text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 mb-1 flex items-center gap-1">
+                  <label className="text-xs font-bold text-zinc-400 mb-1 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" /> ပို့ပေးရမည့် နေရာ (အတန်း / အဆောင်) *
                   </label>
                   <input
@@ -573,13 +628,13 @@ export function CustomerShop({
                       setForm({ ...form, location: e.target.value })
                     }
                     placeholder="ဥပမာ - အဆောင် (၂) အခန်း ၂၀၄ / Canteen ဘေး"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-amber-500 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0D0B] border border-white/15 focus:border-lime-400 outline-none text-sm text-white"
                   />
                 </div>
 
                 {/* Payment Method */}
                 <div>
-                  <label className="text-xs font-bold text-stone-600 mb-1.5 block">
+                  <label className="text-xs font-bold text-zinc-400 mb-1.5 block">
                     ငွေပေးချေမှုပုံစံ
                   </label>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -593,10 +648,10 @@ export function CustomerShop({
                         onClick={() =>
                           setForm({ ...form, payment_method: pm.id })
                         }
-                        className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
                           form.payment_method === pm.id
-                            ? 'bg-amber-50 border-amber-500 text-amber-900'
-                            : 'bg-white border-stone-200 text-stone-600'
+                            ? 'bg-lime-400/15 border-lime-400 text-lime-300'
+                            : 'bg-[#0A0D0B] border-white/15 text-zinc-400'
                         }`}
                       >
                         {pm.label}
@@ -605,17 +660,17 @@ export function CustomerShop({
                   </div>
 
                   {form.payment_method === 'KBZPay' && (
-                    <div className="mt-2.5 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center justify-between gap-2">
+                    <div className="mt-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200 flex items-center justify-between gap-2">
                       <div>
                         <div className="font-bold">
                           KPay / Wave: {settings.kpay_number}
                         </div>
-                        <div className="text-sky-700">{settings.kpay_name}</div>
+                        <div className="text-sky-300/80">{settings.kpay_name}</div>
                       </div>
                       <button
                         type="button"
                         onClick={handleCopyKpay}
-                        className="px-2.5 py-1.5 rounded-lg bg-white border border-sky-200 text-sky-800 font-semibold flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-100 font-bold flex items-center gap-1 cursor-pointer"
                       >
                         {copiedKpay ? (
                           <>
@@ -632,7 +687,7 @@ export function CustomerShop({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 mb-1 block">
+                  <label className="text-xs font-bold text-zinc-400 mb-1 block">
                     မှတ်ချက် (မထည့်လည်းရ)
                   </label>
                   <input
@@ -640,7 +695,7 @@ export function CustomerShop({
                     value={form.note}
                     onChange={(e) => setForm({ ...form, note: e.target.value })}
                     placeholder="ဥပမာ - ငရုတ်သီးလျှော့ပေးပါ / နေ့လယ် ၁၂ နာရီပို့ပေးပါ"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 focus:border-amber-500 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0D0B] border border-white/15 focus:border-lime-400 outline-none text-sm text-white"
                   />
                 </div>
               </div>
@@ -648,7 +703,7 @@ export function CustomerShop({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+                className="w-full py-3.5 rounded-2xl bg-lime-400 hover:bg-lime-300 disabled:opacity-50 text-black font-extrabold text-sm shadow-[0_6px_20px_rgba(163,230,53,0.3)] transition cursor-pointer"
               >
                 {submitting
                   ? 'အော်ဒါတင်နေပါသည်...'
@@ -661,21 +716,21 @@ export function CustomerShop({
 
       {/* Order Confirmed Modal */}
       {confirmedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#131815] border border-lime-400/35 w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl">
+            <div className="w-14 h-14 rounded-full bg-lime-400/15 text-lime-400 flex items-center justify-center mx-auto mb-3">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="font-extrabold text-lg text-[#292018]">
+            <h3 className="font-extrabold text-lg text-white">
               အော်ဒါတင်ပြီးပါပြီ! 🎉
             </h3>
-            <p className="text-xs text-stone-500 mt-1">
+            <p className="text-xs text-zinc-400 mt-1">
               Order Code:{' '}
-              <span className="font-bold text-amber-700">
+              <span className="font-bold text-lime-400">
                 {confirmedOrder.order_code}
               </span>
             </p>
-            <div className="mt-4 p-3 rounded-2xl bg-amber-50 text-xs text-amber-900 flex items-center justify-center gap-1.5">
+            <div className="mt-4 p-3 rounded-2xl bg-lime-400/10 border border-lime-400/20 text-xs text-lime-200 flex items-center justify-center gap-1.5">
               <Sparkles className="w-4 h-4 shrink-0" />
               <span>
                 အော်ဒါအခြေအနေကို &ldquo;ကျွန်ုပ်၏ Order&rdquo; မှာ
@@ -687,7 +742,7 @@ export function CustomerShop({
                 setConfirmedOrder(null)
                 setMyOrdersOpen(true)
               }}
-              className="mt-5 w-full py-3 rounded-2xl bg-[#292018] text-white font-bold text-sm cursor-pointer"
+              className="mt-5 w-full py-3 rounded-2xl bg-lime-400 text-black font-extrabold text-sm cursor-pointer"
             >
               Order အခြေအနေ ကြည့်မယ်
             </button>
@@ -697,35 +752,37 @@ export function CustomerShop({
 
       {/* My Orders Tracking Modal */}
       {myOrdersOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="bg-[#FFFBF5] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div className="sticky top-0 bg-[#FFFBF5] px-5 py-4 border-b border-amber-200/70 flex items-center justify-between">
-              <h2 className="font-extrabold text-lg">ကျွန်ုပ်၏ Order များ</h2>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-[#121714] border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 bg-[#121714] px-5 py-4 border-b border-white/10 flex items-center justify-between">
+              <h2 className="font-extrabold text-lg text-white">
+                ကျွန်ုပ်၏ Order များ
+              </h2>
               <button
                 onClick={() => setMyOrdersOpen(false)}
-                className="p-1.5 rounded-full hover:bg-stone-200/60 cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-5 space-y-3">
               {myOrders.length === 0 ? (
-                <div className="text-center py-10 text-stone-500 text-sm">
+                <div className="text-center py-10 text-zinc-400 text-sm">
                   အော်ဒါတင်ထားတာ မရှိသေးပါ။
                 </div>
               ) : (
                 myOrders.map((order) => (
                   <div
                     key={order.id}
-                    className="bg-white rounded-2xl p-4 border border-amber-100 space-y-2 shadow-xs"
+                    className="bg-[#0A0D0B] rounded-2xl p-4 border border-white/10 space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-sm text-amber-800">
+                      <span className="font-extrabold text-sm text-lime-400">
                         {order.order_code}
                       </span>
                       <StatusBadge status={order.status} />
                     </div>
-                    <div className="text-xs text-stone-600 space-y-1">
+                    <div className="text-xs text-zinc-300 space-y-1">
                       {order.items?.map((it, idx) => (
                         <div key={idx} className="flex justify-between">
                           <span>
@@ -735,9 +792,9 @@ export function CustomerShop({
                         </div>
                       ))}
                     </div>
-                    <div className="border-t border-stone-100 pt-2 flex items-center justify-between text-xs">
-                      <span className="text-stone-500">📍 {order.location}</span>
-                      <span className="font-extrabold text-sm text-[#292018]">
+                    <div className="border-t border-white/10 pt-2 flex items-center justify-between text-xs">
+                      <span className="text-zinc-400">📍 {order.location}</span>
+                      <span className="font-extrabold text-sm text-white">
                         {formatMMK(order.total_price)}
                       </span>
                     </div>

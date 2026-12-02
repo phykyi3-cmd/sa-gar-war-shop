@@ -17,6 +17,8 @@ import {
   CheckCircle2,
   Truck,
   XCircle,
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react'
 import {
   CATEGORIES,
@@ -55,7 +57,9 @@ export function AdminDashboard({
     () => sessionStorage.getItem('sgw_admin_unlocked') === '1'
   )
   const [pinInput, setPinInput] = useState('')
-  const [pinError, setPinError] = useState(false)
+  const [pinError, setPinError] = useState('')
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [lockUntil, setLockUntil] = useState(0)
 
   const [tab, setTab] = useState('orders')
   const [orderFilter, setOrderFilter] = useState('active')
@@ -164,13 +168,35 @@ export function AdminDashboard({
 
   const handleUnlock = (e) => {
     e.preventDefault()
+    const now = Date.now()
+    if (now < lockUntil) {
+      const secs = Math.ceil((lockUntil - now) / 1000)
+      setPinError(`အကြိမ်များစွာ မှားနေပါသည်။ ${secs} စက္ကန့် စောင့်ပြီးမှ ပြန်ကြိုးစားပါ။`)
+      return
+    }
     if (pinInput.trim() === ADMIN_PIN) {
       sessionStorage.setItem('sgw_admin_unlocked', '1')
       setUnlocked(true)
-      setPinError(false)
+      setPinError('')
+      setFailedAttempts(0)
     } else {
-      setPinError(true)
+      const nextFails = failedAttempts + 1
+      setFailedAttempts(nextFails)
+      setPinInput('')
+      if (nextFails >= 5) {
+        setLockUntil(Date.now() + 60000)
+        setFailedAttempts(0)
+        setPinError('၅ ကြိမ်မှားသွားပါပြီ။ လုံခြုံရေးအတွက် ၆၀ စက္ကန့် ခဏပိတ်ထားပါသည်။')
+      } else {
+        setPinError(`လျှို့ဝှက်နံပါတ် မှားနေပါသည် (${5 - nextFails} ကြိမ်ကျန်)။`)
+      }
     }
+  }
+
+  const handleLock = () => {
+    sessionStorage.removeItem('sgw_admin_unlocked')
+    setUnlocked(false)
+    setPinInput('')
   }
 
   const handleShareShopLink = () => {
@@ -312,48 +338,47 @@ export function AdminDashboard({
 
   if (!unlocked) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#FFFBF5]">
-        <div className="w-full max-w-sm bg-white rounded-3xl p-6 border border-amber-200/80 shadow-xl">
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3">
-            <Lock className="w-6 h-6" />
+      <div className="min-h-screen flex items-center justify-center p-4 bg-[#0A0D0B] text-zinc-100">
+        <div className="w-full max-w-sm bg-[#131815] rounded-3xl p-6 border border-white/10 shadow-2xl">
+          <div className="w-12 h-12 rounded-2xl bg-lime-400/15 border border-lime-400/30 text-lime-400 flex items-center justify-center mx-auto mb-3">
+            <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="text-center font-extrabold text-lg">
-            ရောင်းသူ Admin Panel
+          <h1 className="text-center font-extrabold text-lg text-white">
+            ဆိုင်ပိုင်ရှင်သီးသန့် (Admin Only)
           </h1>
-          <p className="text-center text-xs text-stone-500 mt-1">
-            {settings.shop_name} — PIN နံပါတ် ရိုက်ထည့်ပါ (Default: 1234)
+          <p className="text-center text-xs text-zinc-400 mt-1">
+            {settings.shop_name} — လျှို့ဝှက် Passcode ရိုက်ထည့်ပါ
           </p>
 
           <form onSubmit={handleUnlock} className="mt-5 space-y-3">
             <input
               type="password"
-              inputMode="numeric"
               value={pinInput}
               onChange={(e) => {
                 setPinInput(e.target.value)
-                setPinError(false)
+                setPinError('')
               }}
-              placeholder="PIN (ဥပမာ - 1234)"
-              className="w-full text-center tracking-widest text-lg font-bold px-4 py-3 rounded-2xl bg-amber-50/60 border border-amber-200 focus:border-amber-500 outline-none"
+              placeholder="••••••••"
+              className="w-full text-center tracking-widest text-lg font-bold px-4 py-3 rounded-2xl bg-[#0A0D0B] border border-white/15 focus:border-lime-400 text-white outline-none"
               autoFocus
             />
             {pinError && (
-              <p className="text-xs text-rose-600 text-center font-semibold">
-                PIN မှားနေပါတယ်။ ပြန်စမ်းကြည့်ပါ။
+              <p className="text-xs text-rose-400 text-center font-semibold">
+                {pinError}
               </p>
             )}
             <button
               type="submit"
-              className="w-full py-3 rounded-2xl bg-[#292018] hover:bg-[#3d3024] text-white font-bold text-sm cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-lime-400 hover:bg-lime-300 text-black font-extrabold text-sm cursor-pointer transition"
             >
               ဝင်ရောက်မယ်
             </button>
             <button
               type="button"
               onClick={onGoCustomer}
-              className="w-full py-2.5 rounded-2xl text-stone-500 hover:text-stone-800 text-xs font-semibold cursor-pointer"
+              className="w-full py-2.5 rounded-2xl text-zinc-400 hover:text-white text-xs font-semibold cursor-pointer"
             >
-              ← ဝယ်သူ စာမျက်နှာသို့ ပြန်သွားမယ်
+              ← မုန့်ဆိုင်စာမျက်နှာသို့ ပြန်သွားမယ်
             </button>
           </form>
         </div>
@@ -362,7 +387,7 @@ export function AdminDashboard({
   }
 
   return (
-    <div className="min-h-screen pb-12 bg-[#FAF7F2]">
+    <div className="min-h-screen pb-12 bg-[#FAF7F2] text-[#292018]">
       {/* Admin Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200">
         <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
@@ -415,6 +440,14 @@ export function AdminDashboard({
                   <Share2 className="w-3.5 h-3.5" /> Link Share မယ်
                 </>
               )}
+            </button>
+
+            <button
+              onClick={handleLock}
+              title="Admin လော့ခ်ချမယ်"
+              className="p-1.5 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-600 hover:text-rose-700 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </div>

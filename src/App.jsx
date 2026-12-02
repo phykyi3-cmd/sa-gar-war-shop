@@ -70,7 +70,6 @@ export default function App() {
       orders={orders}
       settings={settings}
       onOrderCreated={loadAll}
-      onGoAdmin={() => navigate('admin')}
     />
   )
 }

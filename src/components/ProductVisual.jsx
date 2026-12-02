@@ -1,6 +1,6 @@
 import React from 'react'
 
-export function ProductVisual({ imageUrl, name, className = 'h-32 w-full' }) {
+export function ProductVisual({ imageUrl, name, className = 'h-36 w-full' }) {
   const isUrl =
     typeof imageUrl === 'string' &&
     (imageUrl.startsWith('http://') ||
@@ -12,7 +12,7 @@ export function ProductVisual({ imageUrl, name, className = 'h-32 w-full' }) {
       <img
         src={imageUrl}
         alt={name}
-        className={`${className} object-cover bg-amber-50`}
+        className={`${className} object-cover bg-[#181E1A]`}
         loading="lazy"
       />
     )
@@ -20,9 +20,11 @@ export function ProductVisual({ imageUrl, name, className = 'h-32 w-full' }) {
 
   return (
     <div
-      className={`${className} flex items-center justify-center bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100/70 select-none`}
+      className={`${className} flex items-center justify-center bg-gradient-to-br from-[#1A241D] via-[#141A16] to-[#0E1310] select-none`}
     >
-      <span className="text-5xl drop-shadow-sm">{imageUrl || '🍪'}</span>
+      <span className="text-5xl drop-shadow-[0_6px_14px_rgba(163,230,53,0.2)]">
+        {imageUrl || '🍪'}
+      </span>
     </div>
   )
 }

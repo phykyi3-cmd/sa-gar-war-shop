@@ -3,12 +3,11 @@
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
-    background-color: #FFFBF5;
-    color: #292018;
+    background-color: #0A0D0B;
+    color: #F4F4F5;
   }
 }
 
-/* Smooth hide scrollbars for horizontal category pills */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

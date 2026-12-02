@@ -13,6 +13,10 @@ import {
   Power,
   Upload,
   Database,
+  BarChart3,
+  CheckCircle2,
+  Truck,
+  XCircle,
 } from 'lucide-react'
 import {
   CATEGORIES,
@@ -31,6 +35,15 @@ import { StatusBadge } from './StatusBadge'
 const ADMIN_PIN = import.meta.env.VITE_ADMIN_PIN || '1234'
 const QUICK_EMOJIS = ['🥗', '🍗', '🍜', '🍰', '🍟', '🧋', '🥟', '🍡', '🍩', '🥪', '🍪', '🥤']
 
+function toLocalDateKey(isoStr) {
+  const d = isoStr ? new Date(isoStr) : new Date()
+  if (Number.isNaN(d.getTime())) return ''
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 export function AdminDashboard({
   products,
   orders,
@@ -45,6 +58,8 @@ export function AdminDashboard({
   const [pinError, setPinError] = useState(false)
 
   const [tab, setTab] = useState('orders')
+  const [orderFilter, setOrderFilter] = useState('active')
+  const [reportDate, setReportDate] = useState(() => toLocalDateKey())
   const [copiedLink, setCopiedLink] = useState(false)
 
   // Product Form Modal
@@ -64,17 +79,88 @@ export function AdminDashboard({
   const [settingsSaved, setSettingsSaved] = useState(false)
   const [tgTestStatus, setTgTestStatus] = useState('')
 
+  const todayKey = toLocalDateKey()
+
   const stats = useMemo(() => {
     const pendingCount = orders.filter((o) => o.status === 'pending').length
-    const revenue = orders
-      .filter((o) => o.status !== 'cancelled')
-      .reduce((sum, o) => sum + Number(o.total_price || 0), 0)
+    const todayCompleted = orders.filter(
+      (o) => o.status === 'completed' && toLocalDateKey(o.created_at) === todayKey
+    )
+    const todayRevenue = todayCompleted.reduce(
+      (sum, o) => sum + Number(o.total_price || 0),
+      0
+    )
     return {
-      totalOrders: orders.length,
       pendingCount,
-      revenue,
+      todayCompletedCount: todayCompleted.length,
+      todayRevenue,
     }
-  }, [orders])
+  }, [orders, todayKey])
+
+  const filteredOrders = useMemo(() => {
+    if (orderFilter === 'active') {
+      return orders.filter((o) =>
+        ['pending', 'preparing', 'delivering'].includes(o.status)
+      )
+    }
+    if (orderFilter === 'completed') {
+      return orders.filter((o) => o.status === 'completed')
+    }
+    return orders
+  }, [orders, orderFilter])
+
+  const dailyReport = useMemo(() => {
+    const completedOrders = orders.filter((o) => o.status === 'completed')
+
+    // Group all completed orders by date
+    const byDateMap = {}
+    for (const o of completedOrders) {
+      const key = toLocalDateKey(o.created_at) || 'Unknown'
+      if (!byDateMap[key]) {
+        byDateMap[key] = { date: key, count: 0, total: 0, cod: 0, kpay: 0, orders: [] }
+      }
+      const amt = Number(o.total_price || 0)
+      byDateMap[key].count += 1
+      byDateMap[key].total += amt
+      if (o.payment_method === 'KBZPay') {
+        byDateMap[key].kpay += amt
+      } else {
+        byDateMap[key].cod += amt
+      }
+      byDateMap[key].orders.push(o)
+    }
+
+    const history = Object.values(byDateMap).sort((a, b) =>
+      b.date.localeCompare(a.date)
+    )
+
+    const selected = byDateMap[reportDate] || {
+      date: reportDate,
+      count: 0,
+      total: 0,
+      cod: 0,
+      kpay: 0,
+      orders: [],
+    }
+
+    // Item-by-item breakdown for selected date
+    const itemMap = {}
+    for (const o of selected.orders) {
+      for (const it of o.items || []) {
+        const key = it.name
+        if (!itemMap[key]) {
+          itemMap[key] = { name: it.name, qty: 0, subtotal: 0 }
+        }
+        itemMap[key].qty += Number(it.qty || 0)
+        itemMap[key].subtotal += Number(it.price || 0) * Number(it.qty || 0)
+      }
+    }
+    const itemsBreakdown = Object.values(itemMap).sort(
+      (a, b) => b.subtotal - a.subtotal
+    )
+
+    return { selected, itemsBreakdown, history }
+  }, [orders, reportDate])
 
   const handleUnlock = (e) => {
     e.preventDefault()
@@ -347,26 +433,27 @@ export function AdminDashboard({
           </div>
           <div className="bg-white p-3.5 rounded-2xl border border-stone-200/80">
             <div className="text-[11px] text-stone-500 font-semibold">
-              စုစုပေါင်း Order
+              ဒီနေ့ ပို့ပြီး Order
             </div>
             <div className="text-xl sm:text-2xl font-extrabold text-[#292018] mt-0.5">
-              {stats.totalOrders}
+              {stats.todayCompletedCount} ခု
             </div>
           </div>
           <div className="bg-white p-3.5 rounded-2xl border border-stone-200/80">
             <div className="text-[11px] text-stone-500 font-semibold">
-              ရောင်းရငွေ
+              ဒီနေ့ Total
             </div>
             <div className="text-base sm:text-xl font-extrabold text-emerald-700 mt-1 truncate">
-              {formatMMK(stats.revenue)}
+              {formatMMK(stats.todayRevenue)}
             </div>
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex gap-2 bg-white p-1.5 rounded-2xl border border-stone-200/80">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200/80">
           {[
             { id: 'orders', label: 'အော်ဒါများ', icon: ClipboardList, badge: stats.pendingCount },
+            { id: 'reports', label: 'နေ့စဉ်စာရင်း', icon: BarChart3 },
             { id: 'products', label: 'မုန့်စာရင်း', icon: Package, badge: products.length },
             { id: 'settings', label: 'ဆိုင်ဆက်တင်', icon: Settings },
           ].map((t) => {
@@ -379,13 +466,13 @@ export function AdminDashboard({
                   setTab(t.id)
                   if (t.id === 'settings') setSettingsForm(settings)
                 }}
-                className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   active
                     ? 'bg-[#292018] text-white shadow-xs'
                     : 'text-stone-600 hover:bg-stone-100'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{t.label}</span>
                 {typeof t.badge === 'number' && t.badge > 0 && (
                   <span
@@ -406,12 +493,35 @@ export function AdminDashboard({
         {/* TAB 1: ORDERS */}
         {tab === 'orders' && (
           <div className="space-y-3">
-            {orders.length === 0 ? (
+            {/* Order Filter Pills */}
+            <div className="flex gap-2">
+              {[
+                { id: 'active', label: 'လက်ရှိအော်ဒါများ' },
+                { id: 'completed', label: 'ပို့ပြီးသား' },
+                { id: 'all', label: 'အားလုံး' },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setOrderFilter(f.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    orderFilter === f.id
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {filteredOrders.length === 0 ? (
               <div className="bg-white rounded-3xl p-12 text-center border border-stone-200/80 text-stone-500 text-sm">
-                အော်ဒါအသစ် မဝင်သေးပါ။ ဝယ်သူ Page မှ စမ်းသပ်မှာယူကြည့်နိုင်ပါတယ်။
+                {orderFilter === 'active'
+                  ? 'လက်ရှိ လုပ်ဆောင်ရမည့် အော်ဒါ မရှိသေးပါ။'
+                  : 'အော်ဒါစာရင်း မရှိသေးပါ။'}
               </div>
             ) : (
-              orders.map((order) => (
+              filteredOrders.map((order) => (
                 <div
                   key={order.id}
                   className="bg-white rounded-2xl p-4 border border-stone-200/80 shadow-xs space-y-3"
@@ -456,25 +566,217 @@ export function AdminDashboard({
                     </div>
                   </div>
 
-                  {/* Quick Status Action Buttons */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {ORDER_STATUSES.map((s) => (
+                  {/* Primary 1-Tap Order Workflow Buttons */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {order.status === 'pending' && (
+                      <>
+                        <button
+                          onClick={() => handleStatusChange(order.id, 'preparing')}
+                          className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>အော်ဒါလက်ခံမယ် (Confirm)</span>
+                        </button>
+                        <button
+                          onClick={() => handleStatusChange(order.id, 'cancelled')}
+                          className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>ပယ်ဖျက်</span>
+                        </button>
+                      </>
+                    )}
+
+                    {order.status === 'preparing' && (
+                      <>
+                        <button
+                          onClick={() => handleStatusChange(order.id, 'delivering')}
+                          className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Truck className="w-4 h-4" />
+                          <span>ပို့ဆောင်နေပြီ</span>
+                        </button>
+                        <button
+                          onClick={() => handleStatusChange(order.id, 'completed')}
+                          className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Check className="w-4 h-4" />
+                          <span>ပို့ပြီးပါပြီ (Completed)</span>
+                        </button>
+                      </>
+                    )}
+
+                    {order.status === 'delivering' && (
                       <button
-                        key={s.key}
-                        onClick={() => handleStatusChange(order.id, s.key)}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                          order.status === s.key
-                            ? 'bg-[#292018] text-white border-[#292018]'
-                            : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-100'
-                        }`}
+                        onClick={() => handleStatusChange(order.id, 'completed')}
+                        className="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                       >
-                        {s.label}
+                        <Check className="w-4 h-4" />
+                        <span>ပို့ပြီးပါပြီ (Completed)</span>
                       </button>
-                    ))}
+                    )}
+
+                    {(order.status === 'completed' || order.status === 'cancelled') && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {ORDER_STATUSES.map((s) => (
+                          <button
+                            key={s.key}
+                            onClick={() => handleStatusChange(order.id, s.key)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                              order.status === s.key
+                                ? 'bg-[#292018] text-white border-[#292018]'
+                                : 'bg-white text-stone-500 border-stone-200 hover:bg-stone-100'
+                            }`}
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {/* TAB 2: DAILY SALES REPORT (နေ့စဉ်စာရင်း) */}
+        {tab === 'reports' && (
+          <div className="space-y-4">
+            {/* Date Picker Header */}
+            <div className="bg-white rounded-2xl p-4 border border-stone-200/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-extrabold text-sm text-[#292018]">
+                  နေ့စဉ် ပို့ပြီးသော အော်ဒါစာရင်း (Completed Only)
+                </h2>
+                <p className="text-[11px] text-stone-500">
+                  &ldquo;ပို့ပြီးပါပြီ&rdquo; နှိပ်ထားသော Order များကိုသာ စာရင်းချုပ်ပေးပါသည်
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={reportDate}
+                  onChange={(e) => setReportDate(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-bold bg-stone-50 outline-none focus:border-amber-500"
+                />
+                {reportDate !== todayKey && (
+                  <button
+                    onClick={() => setReportDate(todayKey)}
+                    className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer"
+                  >
+                    ဒီနေ့
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Selected Day KPI Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/80">
+                <div className="text-[11px] text-stone-500 font-semibold">
+                  ပို့ပြီး Order အရေအတွက်
+                </div>
+                <div className="text-2xl font-extrabold text-[#292018] mt-1">
+                  {dailyReport.selected.count} ခု
+                </div>
+              </div>
+              <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+                <div className="text-[11px] text-emerald-800 font-semibold">
+                  စုစုပေါင်း ရောင်းရငွေ (Total)
+                </div>
+                <div className="text-xl font-extrabold text-emerald-700 mt-1">
+                  {formatMMK(dailyReport.selected.total)}
+                </div>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/80">
+                <div className="text-[11px] text-stone-500 font-semibold">
+                  လက်ငင်း (COD)
+                </div>
+                <div className="text-lg font-extrabold text-stone-800 mt-1">
+                  {formatMMK(dailyReport.selected.cod)}
+                </div>
+              </div>
+              <div className="bg-white p-4 rounded-2xl border border-stone-200/80">
+                <div className="text-[11px] text-stone-500 font-semibold">
+                  KBZPay / WavePay
+                </div>
+                <div className="text-lg font-extrabold text-sky-700 mt-1">
+                  {formatMMK(dailyReport.selected.kpay)}
+                </div>
+              </div>
+            </div>
+
+            {/* Item-by-Item Breakdown */}
+            <div className="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+              <h3 className="font-extrabold text-sm text-[#292018]">
+                မုန့်တစ်မျိုးချင်းစီ ရောင်းရမှု ({reportDate})
+              </h3>
+              {dailyReport.itemsBreakdown.length === 0 ? (
+                <p className="text-xs text-stone-500 py-4 text-center">
+                  ဒီနေ့အတွက် ပို့ပြီးသော Order မရှိသေးပါ။
+                </p>
+              ) : (
+                <div className="divide-y divide-stone-100">
+                  {dailyReport.itemsBreakdown.map((item) => (
+                    <div
+                      key={item.name}
+                      className="py-2.5 flex items-center justify-between text-xs sm:text-sm"
+                    >
+                      <div className="font-semibold text-[#292018]">
+                        {item.name}
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-xs">
+                          {item.qty} ခု
+                        </span>
+                        <span className="font-extrabold text-emerald-700 w-24 text-right">
+                          {formatMMK(item.subtotal)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Daily History Table */}
+            <div className="bg-white rounded-2xl p-4 border border-stone-200/80 space-y-3">
+              <h3 className="font-extrabold text-sm text-[#292018]">
+                နေ့ရက်အလိုက် အရောင်းမှတ်တမ်း
+              </h3>
+              {dailyReport.history.length === 0 ? (
+                <p className="text-xs text-stone-500 py-4 text-center">
+                  ပို့ပြီးသော အော်ဒါမှတ်တမ်း မရှိသေးပါ။
+                </p>
+              ) : (
+                <div className="divide-y divide-stone-100">
+                  {dailyReport.history.map((day) => (
+                    <button
+                      key={day.date}
+                      onClick={() => setReportDate(day.date)}
+                      className={`w-full py-2.5 px-2 rounded-xl flex items-center justify-between text-xs sm:text-sm transition cursor-pointer ${
+                        day.date === reportDate
+                          ? 'bg-amber-50 font-bold'
+                          : 'hover:bg-stone-50'
+                      }`}
+                    >
+                      <span className="font-semibold text-[#292018]">
+                        📅 {day.date} {day.date === todayKey ? '(ဒီနေ့)' : ''}
+                      </span>
+                      <div className="flex items-center gap-4">
+                        <span className="text-stone-600 font-semibold">
+                          {day.count} Order
+                        </span>
+                        <span className="font-extrabold text-emerald-700 w-24 text-right">
+                          {formatMMK(day.total)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 

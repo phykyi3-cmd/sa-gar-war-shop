@@ -92,6 +92,12 @@ export function CustomerShop({
     return orders.filter((o) => myOrderCodes.includes(o.order_code))
   }, [orders, myOrderCodes])
 
+  const latestActiveOrder = useMemo(() => {
+    return myOrders.find((o) =>
+      ['pending', 'preparing', 'delivering'].includes(o.status)
+    )
+  }, [myOrders])
+
   const addToCart = (id) => {
     setCart((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }))
   }
@@ -245,6 +251,53 @@ export function CustomerShop({
               အော်ဒါတင်နိုင်ပါတယ်။
             </span>
           </div>
+        )}
+
+        {/* Live Order Status Banner (updates real-time when seller accepts/completes!) */}
+        {latestActiveOrder && (
+          <button
+            onClick={() => setMyOrdersOpen(true)}
+            className="w-full text-left mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/90 shadow-xs hover:shadow-sm transition cursor-pointer"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-extrabold text-[#292018]">
+                {latestActiveOrder.status === 'pending' &&
+                  `⏳ အော်ဒါ (${latestActiveOrder.order_code}) ပို့ထားပြီးပါပြီ — ဆိုင်လက်ခံရန် စောင့်နေသည်`}
+                {latestActiveOrder.status === 'preparing' &&
+                  `✅ ဆိုင်က အော်ဒါ (${latestActiveOrder.order_code}) ကို လက်ခံလိုက်ပါပြီ! ပြင်ဆင်နေပါသည်`}
+                {latestActiveOrder.status === 'delivering' &&
+                  `🛵 သင့်အော်ဒါ (${latestActiveOrder.order_code}) ကို လာပို့နေပါပြီ!`}
+              </div>
+              <StatusBadge status={latestActiveOrder.status} />
+            </div>
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+              {[
+                { key: 'pending', label: '၁။ တင်ပြီး' },
+                { key: 'preparing', label: '၂။ လက်ခံပြီး' },
+                { key: 'delivering', label: '၃။ ပို့နေပြီ' },
+              ].map((step, idx) => {
+                const orderIdx =
+                  latestActiveOrder.status === 'pending'
+                    ? 0
+                    : latestActiveOrder.status === 'preparing'
+                      ? 1
+                      : 2
+                const reached = idx <= orderIdx
+                return (
+                  <div
+                    key={step.key}
+                    className={`text-[10px] font-bold text-center py-1 rounded-lg ${
+                      reached
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-white/80 text-stone-400 border border-stone-200'
+                    }`}
+                  >
+                    {step.label}
+                  </div>
+                )
+              })}
+            </div>
+          </button>
         )}
 
         {/* Search Input */}
